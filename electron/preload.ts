@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   AppBridge,
   AppBridgeResult,
+  AppSettings,
+  AppSettingsUpdate,
+  FullscreenResult,
   LibraryExportResult,
   LibraryImportResult,
   LibraryStorageState,
@@ -20,6 +23,11 @@ const bridge: AppBridge = {
   relinkRom: (id: string) => ipcRenderer.invoke('library:relink-rom', id) as Promise<AppBridgeResult<LibraryStorageState>>,
   exportLibrary: () => ipcRenderer.invoke('library:export') as Promise<AppBridgeResult<LibraryExportResult>>,
   importLibrary: () => ipcRenderer.invoke('library:import') as Promise<AppBridgeResult<LibraryImportResult>>,
+  loadSettings: () => ipcRenderer.invoke('settings:load') as Promise<AppBridgeResult<AppSettings>>,
+  updateSettings: (updates: AppSettingsUpdate) =>
+    ipcRenderer.invoke('settings:update', updates) as Promise<AppBridgeResult<AppSettings>>,
+  resetInputMapping: () => ipcRenderer.invoke('settings:reset-input') as Promise<AppBridgeResult<AppSettings>>,
+  toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen') as Promise<AppBridgeResult<FullscreenResult>>,
 };
 
 contextBridge.exposeInMainWorld('retroGameRaptor', bridge);

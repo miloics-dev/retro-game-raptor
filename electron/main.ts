@@ -5,7 +5,6 @@ import path from 'node:path';
 import { copyCoverToAppData, isSupportedCoverExtension, readCoverDataUrl } from '../src/services/coverStorage';
 import { inspectFileStatus } from '../src/services/fileStatus';
 import {
-  createDefaultSettings,
   createEmptyLibraryState,
   migrateLibraryStorage,
   sanitizeLibraryUpdateValue,
@@ -18,9 +17,19 @@ import {
   normalizeRomExtension,
   normalizeTags,
 } from '../src/services/romMetadata';
+import {
+  createDefaultInputMapping,
+  createDefaultSettings,
+  mergeAppSettings,
+  migrateAppSettings,
+  serializeAppSettings,
+} from '../src/services/settingsStorage';
 import type {
+  AppSettings,
+  AppSettingsUpdate,
   AppBridgeResult,
   AppErrorCode,
+  FullscreenResult,
   LibraryExportResult,
   LibraryImportResult,
   LibraryStorageState,
@@ -36,6 +45,7 @@ import type {
 const libraryFileName = 'local-rom-library.json';
 const legacyLibraryFileName = 'recent-rom-library.json';
 const coverDirectoryName = 'covers';
+const settingsFileName = 'app-settings.json';
 
 class LibraryStorageError extends Error {
   constructor(
@@ -70,8 +80,12 @@ function getCoverDirectory(): string {
   return path.join(getDataDirectory(), coverDirectoryName);
 }
 
+function getSettingsPath(): string {
+  return path.join(getDataDirectory(), settingsFileName);
+}
+
 function getSettings(): LibraryStorageState['settings'] {
-  return createDefaultSettings(getDataDirectory(), getLibraryPath(), getCoverDirectory());
+  return createDefaultSettings(getDataDirectory(), getLibraryPath(), getCoverDirectory(), getSettingsPath());
 }
 
 function createMigrationContext() {
@@ -130,6 +144,26 @@ async function saveLibraryState(state: LibraryStorageState): Promise<void> {
   } catch (error) {
     console.error('Failed to save local ROM library.', error);
     throw new LibraryStorageError('SAVE_LIBRARY_FAILED', 'Falha ao salvar biblioteca local.');
+  }
+}
+
+async function readAppSettings(): Promise<AppSettings> {
+  try {
+    const raw = await readJsonFile(getSettingsPath());
+    return migrateAppSettings(raw, getSettings());
+  } catch (error) {
+    console.error('Failed to load app settings.', error);
+    throw new LibraryStorageError('LOAD_LIBRARY_FAILED', 'Falha ao carregar configuracoes do app.');
+  }
+}
+
+async function saveAppSettings(settings: AppSettings): Promise<void> {
+  try {
+    await mkdir(path.dirname(getSettingsPath()), { recursive: true });
+    await writeFile(getSettingsPath(), `${JSON.stringify(serializeAppSettings(settings), null, 2)}\n`, 'utf-8');
+  } catch (error) {
+    console.error('Failed to save app settings.', error);
+    throw new LibraryStorageError('SAVE_LIBRARY_FAILED', 'Falha ao salvar configuracoes do app.');
   }
 }
 
@@ -267,6 +301,77 @@ async function loadLibrary(): Promise<AppBridgeResult<LibraryStorageState>> {
     const message = error instanceof Error ? error.message : 'Falha ao carregar biblioteca local.';
     return fail('LOAD_LIBRARY_FAILED', message);
   }
+}
+
+async function loadSettings(): Promise<AppBridgeResult<AppSettings>> {
+  try {
+    return ok(await readAppSettings());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha ao carregar configuracoes do app.';
+    return fail('LOAD_SETTINGS_FAILED', message);
+  }
+}
+
+async function updateSettings(_event: Electron.IpcMainInvokeEvent, updates: AppSettingsUpdate): Promise<AppBridgeResult<AppSettings>> {
+  try {
+    const current = await readAppSettings();
+    const nextSettings = mergeAppSettings(current, sanitizeSettingsUpdate(updates));
+    await saveAppSettings(nextSettings);
+    return ok(nextSettings);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha ao salvar configuracoes do app.';
+    return fail('SAVE_SETTINGS_FAILED', message);
+  }
+}
+
+async function resetInputMapping(): Promise<AppBridgeResult<AppSettings>> {
+  try {
+    const current = await readAppSettings();
+    const nextSettings = mergeAppSettings(current, { inputMapping: createDefaultInputMapping() });
+    await saveAppSettings(nextSettings);
+    return ok(nextSettings);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha ao restaurar controles padrao.';
+    return fail('SAVE_SETTINGS_FAILED', message);
+  }
+}
+
+async function applyFullscreenState(
+  event: Electron.IpcMainInvokeEvent,
+  enabled: boolean,
+): Promise<AppBridgeResult<FullscreenResult>> {
+  try {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) {
+      return fail('FULLSCREEN_FAILED', 'Janela principal indisponivel.');
+    }
+
+    window.setFullScreen(enabled);
+    const current = await readAppSettings();
+    const now = new Date().toISOString();
+    const nextSettings = mergeAppSettings(current, {
+      fullscreen: {
+        isFullscreen: enabled,
+        preferredFullscreen: enabled,
+        lastChangedAt: now,
+      },
+    });
+    await saveAppSettings(nextSettings);
+
+    return ok({ fullscreen: nextSettings.fullscreen, settings: nextSettings });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha ao alternar tela cheia.';
+    return fail('FULLSCREEN_FAILED', message);
+  }
+}
+
+async function toggleFullscreen(event: Electron.IpcMainInvokeEvent): Promise<AppBridgeResult<FullscreenResult>> {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window) {
+    return fail('FULLSCREEN_FAILED', 'Janela principal indisponivel.');
+  }
+
+  return applyFullscreenState(event, !window.isFullScreen());
 }
 
 async function updateRom(id: string, updates: RomLibraryItemUpdate): Promise<AppBridgeResult<LibraryStorageState>> {
@@ -594,6 +699,10 @@ app.whenReady().then(() => {
   ipcMain.handle('library:relink-rom', (_event, id: string) => relinkRom(id));
   ipcMain.handle('library:export', exportLibrary);
   ipcMain.handle('library:import', importLibrary);
+  ipcMain.handle('settings:load', loadSettings);
+  ipcMain.handle('settings:update', updateSettings);
+  ipcMain.handle('settings:reset-input', resetInputMapping);
+  ipcMain.handle('window:toggle-fullscreen', toggleFullscreen);
 
   createMainWindow();
 
@@ -670,6 +779,15 @@ function sanitizeRomUpdates(updates: unknown): RomLibraryItemUpdate {
   }
 
   return safeUpdates;
+}
+
+function sanitizeSettingsUpdate(updates: unknown): AppSettingsUpdate {
+  if (updates === null || typeof updates !== 'object') {
+    return {};
+  }
+
+  const candidate = updates as AppSettingsUpdate;
+  return candidate;
 }
 
 function isRomPlatform(value: unknown): value is RomPlatform {

@@ -1,7 +1,6 @@
 import type {
   AppSettings,
   LibraryStorageState,
-  RomExtension,
   RomLibraryItem,
   RomPlatform,
   RomRegion,
@@ -17,16 +16,6 @@ interface MigrationContext {
   createId: () => string;
   now: () => string;
   settings: AppSettings;
-}
-
-export function createDefaultSettings(dataDirectory: string, storageFile: string, coverDirectory: string): AppSettings {
-  return {
-    theme: 'blackraptor-dark',
-    dataDirectory,
-    storageFile,
-    coverDirectory,
-    copiesRoms: false,
-  };
 }
 
 export function createEmptyLibraryState(settings: AppSettings, now: string): LibraryStorageState {

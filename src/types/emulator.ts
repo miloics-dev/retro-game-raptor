@@ -7,6 +7,11 @@ export type RomFileStatus = 'found' | 'missing';
 export type RomSortMode = 'added-desc' | 'added-asc' | 'name-asc' | 'name-desc' | 'platform' | 'size';
 export type RomPlatformSource = 'extension' | 'manual';
 export type AppTheme = 'blackraptor-dark';
+export type VirtualButton = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'start' | 'select';
+export type DisplayScale = 'auto' | '1x' | '2x' | '3x' | '4x';
+export type DisplayAspectRatio = 'original' | 'stretch' | 'fit';
+export type DisplayFilter = 'pixel-perfect' | 'smooth';
+export type CoreLifecycleState = 'idle' | 'unavailable' | 'loading' | 'ready' | 'running' | 'paused' | 'stopped' | 'error';
 
 export interface RomFile {
   name: string;
@@ -71,7 +76,12 @@ export interface AppSettings {
   dataDirectory: string;
   storageFile: string;
   coverDirectory: string;
+  settingsFile: string;
   copiesRoms: false;
+  general: GeneralSettings;
+  display: DisplaySettings;
+  fullscreen: FullscreenState;
+  inputMapping: InputMapping;
 }
 
 export interface LibraryStorageState {
@@ -90,6 +100,112 @@ export interface EmulatorCoreStatus {
   plannedPlatforms: SupportedPlatform[];
   nextPhase: string;
   activePlatform?: SupportedPlatform;
+  lifecycleState: CoreLifecycleState;
+  featureSupport: CoreFeatureSupport;
+}
+
+export interface GeneralSettings {
+  startWithLastSelectedRom: boolean;
+  confirmBeforeRemove: boolean;
+  showFullPaths: boolean;
+  lastSelectedRomId?: string;
+}
+
+export interface InputMapping {
+  bindings: InputBinding[];
+  updatedAt: string;
+}
+
+export interface InputBinding {
+  button: VirtualButton;
+  keyboardCode: string;
+  keyboardLabel: string;
+}
+
+export type InputButtonState = Record<VirtualButton, boolean>;
+
+export interface InputState {
+  buttons: InputButtonState;
+  lastEvent?: {
+    button: VirtualButton;
+    pressed: boolean;
+    keyboardCode?: string;
+    at: string;
+  };
+}
+
+export interface GamepadButtonState {
+  index: number;
+  pressed: boolean;
+  value: number;
+}
+
+export interface GamepadConnectionState {
+  connected: boolean;
+  id?: string;
+  index?: number;
+  mapping?: string;
+  buttons: GamepadButtonState[];
+  axes: number[];
+  updatedAt: string;
+}
+
+export interface DisplaySettings {
+  scale: DisplayScale;
+  aspectRatio: DisplayAspectRatio;
+  filter: DisplayFilter;
+  showInfoOverlay: boolean;
+}
+
+export interface FullscreenState {
+  isFullscreen: boolean;
+  preferredFullscreen: boolean;
+  lastChangedAt?: string;
+}
+
+export interface CoreFeatureSupport {
+  romLoading: false;
+  execution: false;
+  audio: false;
+  saveRam: false;
+  saveStates: false;
+  gamepadInput: false;
+}
+
+export interface CoreLifecycle {
+  loadCore: () => Promise<EmulatorCoreStatus>;
+  unloadCore: () => Promise<EmulatorCoreStatus>;
+  loadRom: (rom: RomLibraryItem) => Promise<EmulatorCoreStatus>;
+  start: () => Promise<EmulatorCoreStatus>;
+  pause: () => Promise<EmulatorCoreStatus>;
+  resume: () => Promise<EmulatorCoreStatus>;
+  stop: () => Promise<EmulatorCoreStatus>;
+  reset: () => Promise<EmulatorCoreStatus>;
+  sendInput: (input: InputState) => Promise<EmulatorCoreStatus>;
+  getStatus: () => EmulatorCoreStatus;
+}
+
+export interface EmulatorCore {
+  id: string;
+  name: string;
+  platform: SupportedPlatform;
+  lifecycleState: CoreLifecycleState;
+  featureSupport: CoreFeatureSupport;
+}
+
+export interface PlayerScreenState {
+  selectedRomId?: string;
+  title?: string;
+  platform?: RomPlatform;
+  coreState: CoreLifecycleState;
+  canRun: false;
+}
+
+export interface AppSettingsUpdate {
+  general?: Partial<GeneralSettings>;
+  display?: Partial<DisplaySettings>;
+  fullscreen?: Partial<FullscreenState>;
+  inputMapping?: InputMapping;
 }
 
 export interface OpenRomResult {
@@ -105,6 +221,11 @@ export interface LibraryImportResult {
   state: LibraryStorageState;
   importedCount: number;
   skippedDuplicateCount: number;
+}
+
+export interface FullscreenResult {
+  fullscreen: FullscreenState;
+  settings: AppSettings;
 }
 
 export type AppErrorCode =
@@ -123,7 +244,10 @@ export type AppErrorCode =
   | 'EXPORT_LIBRARY_FAILED'
   | 'IMPORT_LIBRARY_FAILED'
   | 'INVALID_LIBRARY_FILE'
-  | 'RELINK_ROM_FAILED';
+  | 'RELINK_ROM_FAILED'
+  | 'LOAD_SETTINGS_FAILED'
+  | 'SAVE_SETTINGS_FAILED'
+  | 'FULLSCREEN_FAILED';
 
 export interface AppBridgeError {
   code: AppErrorCode;
@@ -142,4 +266,8 @@ export interface AppBridge {
   relinkRom: (id: string) => Promise<AppBridgeResult<LibraryStorageState>>;
   exportLibrary: () => Promise<AppBridgeResult<LibraryExportResult>>;
   importLibrary: () => Promise<AppBridgeResult<LibraryImportResult>>;
+  loadSettings: () => Promise<AppBridgeResult<AppSettings>>;
+  updateSettings: (updates: AppSettingsUpdate) => Promise<AppBridgeResult<AppSettings>>;
+  resetInputMapping: () => Promise<AppBridgeResult<AppSettings>>;
+  toggleFullscreen: () => Promise<AppBridgeResult<FullscreenResult>>;
 }

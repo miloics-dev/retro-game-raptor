@@ -12,15 +12,15 @@ export { inferPlatformFromExtension, isSupportedRomExtension, normalizeRomExtens
 export interface RomLoadPlan {
   rom: RomLibraryItem;
   platform: RomPlatform;
-  canRunInPhaseOne: false;
+  canRunInPhaseThree: false;
 }
 
 export function createRomLoadPlan(rom: RomLibraryItem): RomLoadPlan {
-  // Fase 2 continua apenas organizando metadados e preparando a fronteira do core futuro.
+  // Fase 3 prepara input/tela e fronteiras de core, mas ainda nao carrega ou executa ROM.
   return {
     rom,
     platform: rom.platform,
-    canRunInPhaseOne: false,
+    canRunInPhaseThree: false,
   };
 }
 

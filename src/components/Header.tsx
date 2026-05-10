@@ -1,8 +1,9 @@
 interface HeaderProps {
   itemCount: number;
+  phaseLabel?: string;
 }
 
-export function Header({ itemCount }: HeaderProps) {
+export function Header({ itemCount, phaseLabel = 'Phase 3' }: HeaderProps) {
   return (
     <header className="top-bar">
       <div className="brand-mark" aria-hidden="true">
@@ -10,7 +11,7 @@ export function Header({ itemCount }: HeaderProps) {
       </div>
       <div>
         <p className="brand-label">BlackRaptor Studio</p>
-        <p className="brand-context">Development mode / Phase 2 / {itemCount} local refs</p>
+        <p className="brand-context">Development mode / {phaseLabel} / {itemCount} local refs</p>
       </div>
     </header>
   );

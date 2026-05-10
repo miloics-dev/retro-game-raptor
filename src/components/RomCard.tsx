@@ -4,6 +4,7 @@ import type { RomLibraryItem } from '../types/emulator';
 interface RomCardProps {
   item: RomLibraryItem;
   isSelected: boolean;
+  showFullPath: boolean;
   onSelect: () => void;
 }
 
@@ -12,7 +13,7 @@ const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   timeStyle: 'short',
 });
 
-export function RomCard({ item, isSelected, onSelect }: RomCardProps) {
+export function RomCard({ item, isSelected, showFullPath, onSelect }: RomCardProps) {
   const addedAt = dateFormatter.format(new Date(item.addedAt));
   const title = getDisplayTitle(item);
 
@@ -30,6 +31,7 @@ export function RomCard({ item, isSelected, onSelect }: RomCardProps) {
           <span className="rom-meta-line">
             {platformLabels[item.platform]} / {item.extension.toUpperCase()} / {item.sizeMb.toFixed(2)} MB
           </span>
+          {showFullPath ? <span className="rom-meta-line path-line">{item.path}</span> : null}
           <span className="rom-meta-line">Adicionada em {addedAt}</span>
           <span className={`file-status file-status-${item.fileStatus}`}>
             {item.fileStatus === 'found' ? 'Arquivo encontrado' : 'Arquivo ausente ou movido'}
