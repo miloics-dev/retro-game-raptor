@@ -1,8 +1,8 @@
-import { platformLabels } from '../emulator/romLoader';
-import type { RomMetadata } from '../types/emulator';
+import { getDisplayTitle, platformLabels } from '../services/romMetadata';
+import type { RomLibraryItem } from '../types/emulator';
 
 interface GameScreenPlaceholderProps {
-  selectedRom: RomMetadata | null;
+  selectedRom: RomLibraryItem | null;
 }
 
 export function GameScreenPlaceholder({ selectedRom }: GameScreenPlaceholderProps) {
@@ -17,15 +17,18 @@ export function GameScreenPlaceholder({ selectedRom }: GameScreenPlaceholderProp
       </div>
 
       <div className="game-screen">
-        <div className="screen-grid" aria-hidden="true" />
         <div className="screen-message">
-          <p>Emulação será implementada em fase futura.</p>
           {selectedRom ? (
-            <span>
-              {selectedRom.name} / {platformLabels[selectedRom.platform]}
-            </span>
+            <>
+              <p>{getDisplayTitle(selectedRom)}</p>
+              <span>{platformLabels[selectedRom.platform]}</span>
+              <strong>Core de emulacao ainda nao implementado.</strong>
+            </>
           ) : (
-            <span>Aguardando arquivo local.</span>
+            <>
+              <p>Selecione uma ROM da biblioteca.</p>
+              <span>A tela real sera tratada em fase futura.</span>
+            </>
           )}
         </div>
       </div>

@@ -1,11 +1,10 @@
-import { platformLabels } from '../emulator/romLoader';
-import type { RomMetadata } from '../types/emulator';
+import { getDisplayTitle, platformLabels } from '../services/romMetadata';
+import type { RomLibraryItem } from '../types/emulator';
 
 interface RomCardProps {
-  rom: RomMetadata;
+  item: RomLibraryItem;
   isSelected: boolean;
   onSelect: () => void;
-  onRemove: () => void;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -13,21 +12,36 @@ const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   timeStyle: 'short',
 });
 
-export function RomCard({ rom, isSelected, onSelect, onRemove }: RomCardProps) {
-  const addedAt = dateFormatter.format(new Date(rom.addedAt));
+export function RomCard({ item, isSelected, onSelect }: RomCardProps) {
+  const addedAt = dateFormatter.format(new Date(item.addedAt));
+  const title = getDisplayTitle(item);
 
   return (
-    <article className={`rom-card ${isSelected ? 'rom-card-selected' : ''}`}>
+    <article className={`rom-card ${isSelected ? 'rom-card-selected' : ''} ${item.fileStatus === 'missing' ? 'rom-card-missing' : ''}`}>
       <button className="rom-card-main" type="button" onClick={onSelect}>
-        <span className="rom-name">{rom.name}</span>
-        <span className="rom-meta-line">
-          {platformLabels[rom.platform]} / {rom.extension.toUpperCase()} / {rom.sizeMb.toFixed(2)} MB
+        <span className="cover-thumb">
+          {item.cover?.dataUrl ? <img src={item.cover.dataUrl} alt="" /> : <span>{item.extension.replace('.', '').toUpperCase()}</span>}
         </span>
-        <span className="rom-path">{rom.path}</span>
-        <span className="rom-date">Adicionada em {addedAt}</span>
-      </button>
-      <button className="ghost-button" type="button" onClick={onRemove} aria-label={`Remover ${rom.name}`}>
-        Remover
+        <span className="rom-card-copy">
+          <span className="rom-card-title-row">
+            <span className="rom-name">{title}</span>
+            {item.favorite ? <span className="favorite-mark">Fav</span> : null}
+          </span>
+          <span className="rom-meta-line">
+            {platformLabels[item.platform]} / {item.extension.toUpperCase()} / {item.sizeMb.toFixed(2)} MB
+          </span>
+          <span className="rom-meta-line">Adicionada em {addedAt}</span>
+          <span className={`file-status file-status-${item.fileStatus}`}>
+            {item.fileStatus === 'found' ? 'Arquivo encontrado' : 'Arquivo ausente ou movido'}
+          </span>
+          {item.tags.length > 0 ? (
+            <span className="tag-list compact-tags">
+              {item.tags.slice(0, 3).map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </span>
+          ) : null}
+        </span>
       </button>
     </article>
   );

@@ -14,8 +14,12 @@ export interface CoreLoadRequest {
 export function getInitialCoreStatus(): EmulatorCoreStatus {
   return {
     loaded: false,
-    message: 'Nenhum core de emulacao carregado nesta fase.',
+    phase: 'Fase 2 - Biblioteca Local',
+    emulation: 'not-implemented',
+    message: 'Emulacao nao implementada nesta fase.',
+    coreLoadedLabel: 'Nenhum',
     plannedPlatforms: ['game-boy', 'game-boy-color', 'nintendo-ds'],
+    nextPhase: 'Configuracoes de input e preparacao para core Game Boy/Game Boy Color',
   };
 }
 

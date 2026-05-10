@@ -1,41 +1,26 @@
 import { RomCard } from './RomCard';
-import type { RomMetadata } from '../types/emulator';
+import type { RomLibraryItem } from '../types/emulator';
 
 interface RomLibraryProps {
-  roms: RomMetadata[];
-  selectedPath?: string;
-  onSelect: (rom: RomMetadata) => void;
-  onRemove: (filePath: string) => void;
+  items: RomLibraryItem[];
+  selectedId?: string;
+  onSelect: (item: RomLibraryItem) => void;
 }
 
-export function RomLibrary({ roms, selectedPath, onSelect, onRemove }: RomLibraryProps) {
-  return (
-    <section className="panel library-panel" aria-labelledby="recent-library-title">
-      <div className="panel-heading">
-        <div>
-          <p className="section-kicker">Local refs</p>
-          <h2 id="recent-library-title">Biblioteca recente</h2>
-        </div>
-        <span className="counter">{roms.length}</span>
+export function RomLibrary({ items, selectedId, onSelect }: RomLibraryProps) {
+  if (items.length === 0) {
+    return (
+      <div className="inline-empty">
+        <p>Nenhuma ROM encontrada com os filtros atuais.</p>
       </div>
+    );
+  }
 
-      {roms.length === 0 ? (
-        <div className="empty-state">
-          <p>Nenhuma ROM adicionada.</p>
-        </div>
-      ) : (
-        <div className="rom-list">
-          {roms.map((rom) => (
-            <RomCard
-              key={rom.path}
-              rom={rom}
-              isSelected={rom.path === selectedPath}
-              onSelect={() => onSelect(rom)}
-              onRemove={() => onRemove(rom.path)}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+  return (
+    <div className="rom-grid">
+      {items.map((item) => (
+        <RomCard key={item.id} item={item} isSelected={item.id === selectedId} onSelect={() => onSelect(item)} />
+      ))}
+    </div>
   );
 }

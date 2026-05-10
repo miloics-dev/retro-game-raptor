@@ -19,6 +19,6 @@ export async function listSaveSlots(_romPath: string): Promise<SaveSlot[]> {
 }
 
 export async function writeSaveData(_request: SaveWriteRequest): Promise<void> {
-  // Fase futura: persistir dados gerados por core real. Fase 1 nao escreve saves.
-  throw new Error('Save writing is not implemented in Phase 1.');
+  // Fase futura: persistir dados gerados por core real. A Fase 2 nao escreve saves.
+  throw new Error('Save writing is not implemented in Phase 2.');
 }
