@@ -21,8 +21,8 @@ export function GameScreenPlaceholder({ selectedRom, inputMapping, displaySettin
     <section className="panel screen-panel" aria-labelledby="game-screen-title">
       <div className="panel-heading">
         <div>
-          <p className="section-kicker">Future player</p>
-          <h2 id="game-screen-title">Game Screen Placeholder</h2>
+          <p className="section-kicker">Fallback player</p>
+          <h2 id="game-screen-title">Game Screen Fallback</h2>
         </div>
         <span className="status-chip">Core off / {scaleLabel}</span>
       </div>
@@ -33,15 +33,15 @@ export function GameScreenPlaceholder({ selectedRom, inputMapping, displaySettin
             <>
               <p>{getDisplayTitle(selectedRom)}</p>
               <span>{platformLabels[selectedRom.platform]}</span>
-              <strong>Core ainda nao carregado.</strong>
+              <strong>{selectedRom.extension === '.nds' ? 'Nintendo DS segue sem core.' : 'Carregue a ROM no player experimental GB/GBC.'}</strong>
               <button className="future-run-button" type="button" disabled>
-                Executar ROM - disponivel em fase futura
+                Use o player Game Boy / Game Boy Color
               </button>
             </>
           ) : (
             <>
               <p>Selecione uma ROM da biblioteca.</p>
-              <span>A tela real sera conectada a um core em fase futura.</span>
+              <span>O player experimental da Fase 4 aceita apenas .gb e .gbc.</span>
             </>
           )}
         </div>

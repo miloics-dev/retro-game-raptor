@@ -295,7 +295,7 @@ export interface PlayerScreenState {
   title?: string;
   platform?: RomPlatform;
   coreState: CoreLifecycleState;
-  canRun: false;
+  canRun: boolean;
 }
 
 export interface AppSettingsUpdate {

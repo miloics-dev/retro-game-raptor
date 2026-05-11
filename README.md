@@ -39,7 +39,7 @@ O app continua rodando apenas em modo desenvolvimento local. Nao ha instalador, 
 - Captura de nova tecla por botao, aviso de conflito e restauracao do mapeamento padrao.
 - `Input Monitor` com estado ao vivo de Up, Down, Left, Right, A, B, Start e Select.
 - Diagnostico basico da Gamepad API, sem mapeamento completo ainda.
-- Alternancia de tela cheia via F11 usando API segura Electron/preload.
+- Alternancia de tela cheia da tela de emulacao via F11.
 - Configuracoes de escala, aspect ratio, filtro visual e overlay informativo.
 
 ## Funcionalidades Da Fase 4
@@ -141,8 +141,8 @@ Save RAM e save state nao foram implementados nesta fase. A prioridade da Fase 4
 
 ## Fullscreen E Gamepad
 
-- Pressione `F11` para alternar entre janela normal e tela cheia.
-- A acao passa pelo preload e pelo main process do Electron.
+- Pressione `F11` para alternar tela cheia apenas da tela de emulacao.
+- A janela inteira do Electron nao e colocada em tela cheia por esse atalho.
 - O diagnostico basico da Gamepad API segue em `Configuracoes` -> `Controles`.
 - Gamepad ainda nao esta conectado ao core.
 

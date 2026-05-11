@@ -3,13 +3,14 @@ import { virtualButtonLabels } from '../services/settingsStorage';
 import type { DisplaySettings, InputMapping } from '../types/emulator';
 
 interface GameCanvasProps {
+  screenRef: RefObject<HTMLDivElement | null>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   displaySettings: DisplaySettings;
   inputMapping: InputMapping;
   overlayMessage: string | null;
 }
 
-export function GameCanvas({ canvasRef, displaySettings, inputMapping, overlayMessage }: GameCanvasProps) {
+export function GameCanvas({ screenRef, canvasRef, displaySettings, inputMapping, overlayMessage }: GameCanvasProps) {
   const screenClassName = [
     'game-screen',
     'emulator-screen',
@@ -19,7 +20,7 @@ export function GameCanvas({ canvasRef, displaySettings, inputMapping, overlayMe
   ].join(' ');
 
   return (
-    <div className={screenClassName}>
+    <div ref={screenRef} className={screenClassName}>
       <canvas ref={canvasRef} className="emulator-canvas" width={160} height={144} aria-label="Tela do core Game Boy/Game Boy Color" />
 
       {overlayMessage ? (

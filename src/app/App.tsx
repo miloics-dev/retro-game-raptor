@@ -10,6 +10,7 @@ import { RomOpenButton } from '../components/RomOpenButton';
 import { RomSearchBar } from '../components/RomSearchBar';
 import { RomSortSelect } from '../components/RomSortSelect';
 import { SettingsPanel } from '../components/SettingsPanel';
+import raptorMark from '../assets/brand/raptor-mark-run-cyan-glow.png';
 import {
   createEmptyInputState,
   findKeyboardConflict,
@@ -143,7 +144,7 @@ export function App() {
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.code === 'F11') {
         event.preventDefault();
-        void handleToggleFullscreen();
+        window.dispatchEvent(new Event('retroGameRaptor:toggle-player-fullscreen'));
         return;
       }
 
@@ -413,22 +414,6 @@ export function App() {
     setNotice({ tone: 'success', message: 'Mapeamento padrao restaurado.' });
   }
 
-  async function handleToggleFullscreen(): Promise<void> {
-    const bridge = window.retroGameRaptor;
-    if (!bridge) {
-      setNotice({ tone: 'error', message: bridgeUnavailable().message });
-      return;
-    }
-
-    const result = await bridge.toggleFullscreen();
-    if (!result.ok) {
-      setNotice({ tone: 'error', message: result.error.message });
-      return;
-    }
-
-    setAppSettings(result.data.settings);
-  }
-
   function updateFilters(nextFilters: Partial<RomFilterState>): void {
     setFilters((current) => ({ ...current, ...nextFilters }));
   }
@@ -440,7 +425,12 @@ export function App() {
       <section className="hero-panel" aria-labelledby="app-title">
         <div className="hero-copy">
           <p className="eyebrow">BlackRaptor Studio / input &amp; player lab</p>
-          <h1 id="app-title">RetroGameRaptor</h1>
+          <div className="hero-title-row">
+            <h1 id="app-title">RetroGameRaptor</h1>
+            <div className="hero-mark-slot" aria-hidden="true">
+              <img className="hero-raptor-mark" src={raptorMark} alt="" />
+            </div>
+          </div>
           <p className="subtitle">Local retro ROM launcher &amp; emulation sandbox</p>
         </div>
         <div className="hero-action">

@@ -181,7 +181,7 @@ export function SettingsPanel({
               />
               <span>Audio experimental do core</span>
             </label>
-            <p className="settings-note inline-note">F11 alterna tela cheia pela bridge segura do Electron.</p>
+            <p className="settings-note inline-note">F11 alterna tela cheia apenas da tela de emulacao.</p>
           </div>
         ) : null}
 

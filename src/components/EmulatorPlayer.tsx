@@ -47,6 +47,7 @@ export function EmulatorPlayer({
   }
 
   const manager = managerRef.current;
+  const screenRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [runtime, setRuntime] = useState<EmulatorRuntimeState>(() => manager.getRuntimeState());
   const [isBusy, setIsBusy] = useState(false);
@@ -106,10 +107,40 @@ export function EmulatorPlayer({
   }, [manager, runtime.loaded]);
 
   useEffect(() => {
+    function handlePlayerFullscreenToggle(): void {
+      void togglePlayerFullscreen();
+    }
+
+    window.addEventListener('retroGameRaptor:toggle-player-fullscreen', handlePlayerFullscreenToggle);
+
     return () => {
+      window.removeEventListener('retroGameRaptor:toggle-player-fullscreen', handlePlayerFullscreenToggle);
       void manager.stop();
     };
   }, [manager]);
+
+  async function togglePlayerFullscreen(): Promise<void> {
+    const screen = screenRef.current;
+    if (!screen) {
+      setLocalMessage('Tela de emulacao indisponivel para tela cheia.');
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement === screen) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+
+      await screen.requestFullscreen();
+    } catch {
+      setLocalMessage('Falha ao alternar tela cheia da tela de emulacao.');
+    }
+  }
 
   async function handleLoad(): Promise<void> {
     if (!selectedRom) {
@@ -199,7 +230,13 @@ export function EmulatorPlayer({
         <span className="status-chip">{runtime.lifecycleState} / {scaleLabel}</span>
       </div>
 
-      <GameCanvas canvasRef={canvasRef} displaySettings={displaySettings} inputMapping={inputMapping} overlayMessage={overlayMessage} />
+      <GameCanvas
+        screenRef={screenRef}
+        canvasRef={canvasRef}
+        displaySettings={displaySettings}
+        inputMapping={inputMapping}
+        overlayMessage={overlayMessage}
+      />
 
       <div className="player-meta">
         <div>

@@ -1,4 +1,4 @@
-import type { RomLibraryItem, RomPlatform, SupportedPlatform } from '../types/emulator';
+import type { RomLibraryItem, RomPlatform, SupportedExecutablePlatform, SupportedPlatform } from '../types/emulator';
 import {
   inferPlatformFromExtension,
   isSupportedRomExtension,
@@ -12,15 +12,21 @@ export { inferPlatformFromExtension, isSupportedRomExtension, normalizeRomExtens
 export interface RomLoadPlan {
   rom: RomLibraryItem;
   platform: RomPlatform;
-  canRunInPhaseThree: false;
+  canRunInPhaseFour: boolean;
+  executablePlatform: SupportedExecutablePlatform | null;
+  message: string;
 }
 
 export function createRomLoadPlan(rom: RomLibraryItem): RomLoadPlan {
-  // Fase 3 prepara input/tela e fronteiras de core, mas ainda nao carrega ou executa ROM.
+  const executablePlatform = getExecutablePlatformFromExtension(rom.extension);
   return {
     rom,
     platform: rom.platform,
-    canRunInPhaseThree: false,
+    canRunInPhaseFour: executablePlatform !== null && rom.fileStatus === 'found',
+    executablePlatform,
+    message: executablePlatform
+      ? 'ROM elegivel para o core experimental GB/GBC da Fase 4.'
+      : 'Plataforma sem core de execucao nesta fase.',
   };
 }
 
@@ -30,4 +36,16 @@ export function getEmulationTarget(platform: RomPlatform): SupportedPlatform | n
   }
 
   return platform;
+}
+
+function getExecutablePlatformFromExtension(extension: RomLibraryItem['extension']): SupportedExecutablePlatform | null {
+  if (extension === '.gb') {
+    return 'game-boy';
+  }
+
+  if (extension === '.gbc') {
+    return 'game-boy-color';
+  }
+
+  return null;
 }

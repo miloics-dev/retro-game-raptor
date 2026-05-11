@@ -15,12 +15,12 @@ cd "C:\Users\icaro\Desktop\BlackRaptor Studio\04_PROJETOS\03_GAMES\03_RetroGameR
 - App configurado apenas para modo desenvolvimento local.
 - Nao existe script de build distribuivel, empacotamento, instalador ou release.
 - UI seguindo identidade BlackRaptor Studio: dark-tech, preto/grafite, cyan/electric blue e visual premium limpo.
-- Fases 1, 2 e 3 preservadas: biblioteca local, busca, filtros, ordenacao, metadados, favoritos, capas locais, deteccao de ausentes, configuracoes, input mapping, Input Monitor, gamepad diagnostico e fullscreen por F11.
+- Fases 1, 2 e 3 preservadas: biblioteca local, busca, filtros, ordenacao, metadados, favoritos, capas locais, deteccao de ausentes, configuracoes, input mapping, Input Monitor, gamepad diagnostico e fullscreen da tela de emulacao por F11.
 - Fase 4 adiciona WasmBoy como core experimental para `.gb` e `.gbc`.
 - Nintendo DS continua apenas como item de biblioteca/planejamento. `.nds` nao executa.
 - Renderer sem acesso direto a Node.
 - Preload expondo somente a API segura `window.retroGameRaptor`.
-- Main process cuida de dialogs, persistencia, capas, status de arquivos, fullscreen e leitura segura dos bytes de ROM por ID da biblioteca.
+- Main process cuida de dialogs, persistencia, capas, status de arquivos e leitura segura dos bytes de ROM por ID da biblioteca.
 - Biblioteca salva em `local-rom-library.json` no `userData` do Electron.
 - Configuracoes salvas em `app-settings.json` no `userData` do Electron.
 - Capas personalizadas copiadas para pasta local `covers` em `appData`.
@@ -30,7 +30,7 @@ cd "C:\Users\icaro\Desktop\BlackRaptor Studio\04_PROJETOS\03_GAMES\03_RetroGameR
 ## Estado Da UI
 
 - `Configuracoes`, `Detalhes da ROM` e `Status do Projeto/Core` funcionam como cards accordion.
-- Fullscreen nao tem botao visivel; a alternancia acontece apenas pelo atalho `F11`.
+- Fullscreen nao tem botao visivel; o atalho `F11` alterna apenas a tela de emulacao, nao a janela inteira.
 - Capas aparecem em caixas quadradas no card da biblioteca e no painel de detalhes.
 - O antigo placeholder virou `Game Boy / Game Boy Color Player`.
 - O player tem canvas 160x144, escala conforme configuracao e controles `Carregar ROM selecionada`, `Play`, `Pause`, `Resume`, `Reset` e `Stop`.
@@ -61,9 +61,9 @@ Use `npm.cmd` no PowerShell porque `npm.ps1` pode ser bloqueado pela politica de
 
 ## Arquivos Principais
 
-- `electron/main.ts`: janela principal, seguranca Electron, seletor de ROM/capa, import/export JSON, persistencia, fullscreen por F11 e leitura segura de ROM para execucao.
+- `electron/main.ts`: janela principal, seguranca Electron, seletor de ROM/capa, import/export JSON, persistencia e leitura segura de ROM para execucao.
 - `electron/preload.ts`: bridge segura via `contextBridge`, incluindo `readRomBinary`.
-- `src/app/App.tsx`: estado principal da UI, biblioteca, settings, input ao vivo, F11 e status do core.
+- `src/app/App.tsx`: estado principal da UI, biblioteca, settings, input ao vivo, F11 para tela de emulacao e status do core.
 - `src/app/styles.css`: identidade visual, layout da Fase 4, player, accordions e capas quadradas.
 - `src/components/EmulatorPlayer.tsx`: player GB/GBC com canvas e fluxo de carregamento/execucao.
 - `src/components/GameCanvas.tsx`: canvas 160x144 e overlay.
@@ -99,7 +99,7 @@ Use `npm.cmd` no PowerShell porque `npm.ps1` pode ser bloqueado pela politica de
 - Manter `sandbox: true`.
 - Manter dialogs e operacoes de arquivo no main process.
 - Manter leitura de bytes da ROM no main process por API segura do preload.
-- Manter fullscreen somente via bridge segura Electron acionada por `F11`.
+- Manter `F11` alternando somente a tela de emulacao via Fullscreen API do renderer.
 - Manter o renderer isolado de Node.
 
 ## Como Testar Rapidamente
@@ -115,7 +115,7 @@ Use `npm.cmd` no PowerShell porque `npm.ps1` pode ser bloqueado pela politica de
 9. Pressionar teclas mapeadas e conferir jogo + `Input Monitor`.
 10. Testar `Audio` ligado/desligado.
 11. Adicionar `.nds` e confirmar que aparece na biblioteca, mas nao executa.
-12. Pressionar `F11` para alternar tela cheia.
+12. Pressionar `F11` para alternar tela cheia apenas da tela de emulacao.
 13. Reiniciar o app e confirmar persistencia da biblioteca/configuracoes.
 
 ## Pendencias E Limitacoes
@@ -131,8 +131,9 @@ Use `npm.cmd` no PowerShell porque `npm.ps1` pode ser bloqueado pela politica de
 
 ## Validacao Mais Recente
 
-- `npm.cmd run typecheck` passou sem erros durante a implementacao da Fase 4.
-- `npm.cmd run dev` compilou main/preload, iniciou o Vite renderer em `http://localhost:5173/` e abriu o app Electron em modo desenvolvimento durante a validacao.
+- `npm.cmd run typecheck` passou sem erros durante a revisao da Fase 4.
+- `npm.cmd run dev` compilou main/preload, iniciou o Vite renderer em `http://localhost:5173/` e abriu o app Electron em modo desenvolvimento durante a revisao.
+- A revisao nao encontrou ROMs, BIOS, firmware, links de download, instalador, release ou pacote distribuivel fora das dependencias.
 - Ainda recomenda-se testar o canvas com uma ROM local propria `.gb` ou `.gbc` ao retomar.
 - Nenhum instalador, release final, `.exe`, `.msi`, `.dmg`, AppImage ou pacote distribuivel deve ser gerado nesta fase.
 

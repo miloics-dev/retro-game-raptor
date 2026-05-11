@@ -14,11 +14,11 @@ export interface SaveWriteRequest {
 }
 
 export async function listSaveSlots(_romPath: string): Promise<SaveSlot[]> {
-  // Fase futura: listar Save RAM e save states em diretorio controlado pelo app.
+  // Fase 5: listar Save RAM e save states em diretorio controlado pelo app.
   return [];
 }
 
 export async function writeSaveData(_request: SaveWriteRequest): Promise<void> {
-  // Fase futura: persistir dados gerados por core real. A Fase 3 nao escreve saves.
-  throw new Error('Save writing is not implemented in Phase 3.');
+  // Fase 4 executa GB/GBC experimental, mas ainda nao persiste saves.
+  throw new Error('Save writing is not implemented in Phase 4.');
 }
