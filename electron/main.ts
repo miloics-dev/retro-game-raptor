@@ -29,23 +29,27 @@ import type {
   AppSettingsUpdate,
   AppBridgeResult,
   AppErrorCode,
+  ExecutableRomExtension,
   FullscreenResult,
   LibraryExportResult,
   LibraryImportResult,
   LibraryStorageState,
   OpenRomResult,
+  RomBinaryPayload,
   RomExtension,
   RomLibraryItem,
   RomLibraryItemUpdate,
   RomOriginType,
   RomPlatform,
   RomRegion,
+  SupportedExecutablePlatform,
 } from '../src/types/emulator';
 
 const libraryFileName = 'local-rom-library.json';
 const legacyLibraryFileName = 'recent-rom-library.json';
 const coverDirectoryName = 'covers';
 const settingsFileName = 'app-settings.json';
+const maxExecutableRomBytes = 16 * 1024 * 1024;
 
 class LibraryStorageError extends Error {
   constructor(
@@ -448,6 +452,60 @@ async function refreshLibrary(): Promise<AppBridgeResult<LibraryStorageState>> {
   }
 }
 
+async function readRomBinary(id: string): Promise<AppBridgeResult<RomBinaryPayload>> {
+  if (!isValidId(id)) {
+    return fail('ROM_BINARY_READ_FAILED', 'ID da ROM invalido.');
+  }
+
+  try {
+    const state = await loadLibraryState({ refreshFileStatus: true, persistAfterLoad: true });
+    const item = state.items.find((candidate) => candidate.id === id);
+
+    if (!item) {
+      return fail('ROM_BINARY_READ_FAILED', 'ROM nao encontrada na biblioteca.');
+    }
+
+    const extension = normalizeRomExtension(path.extname(item.path));
+    if (!isExecutableRomExtension(extension)) {
+      const message =
+        extension === '.nds'
+          ? 'Core de Nintendo DS ainda nao implementado.'
+          : 'Arquivo nao suportado para execucao nesta fase. Use .gb ou .gbc.';
+      return fail('ROM_EXECUTION_UNSUPPORTED', message);
+    }
+
+    if (item.fileStatus === 'missing') {
+      return fail('ROM_FILE_MISSING', 'Arquivo ausente ou movido. Localize a ROM novamente antes de executar.');
+    }
+
+    const fileStats = await stat(item.path);
+    if (fileStats.size > maxExecutableRomBytes) {
+      return fail('ROM_BINARY_READ_FAILED', 'Arquivo maior que o limite esperado para Game Boy/Game Boy Color.');
+    }
+
+    const bytes = await readFile(item.path);
+    const platform = executablePlatformFromExtension(extension);
+
+    return ok({
+      id: item.id,
+      name: item.name,
+      path: item.path,
+      extension,
+      platform,
+      sizeMb: Number((fileStats.size / 1024 / 1024).toFixed(2)),
+      byteLength: bytes.byteLength,
+      bytes: Array.from(bytes),
+    });
+  } catch (error) {
+    if (isNodeError(error) && error.code === 'ENOENT') {
+      return fail('ROM_FILE_MISSING', 'Arquivo ausente ou movido. Localize a ROM novamente antes de executar.');
+    }
+
+    console.error('Failed to read ROM binary payload.', error);
+    return fail('ROM_BINARY_READ_FAILED', 'Falha ao ler bytes da ROM local.');
+  }
+}
+
 async function selectCover(id: string): Promise<AppBridgeResult<LibraryStorageState>> {
   if (!isValidId(id)) {
     return fail('COVER_SAVE_FAILED', 'ID da ROM invalido.');
@@ -691,6 +749,7 @@ function createMainWindow(): void {
 
 app.whenReady().then(() => {
   ipcMain.handle('rom:open', openRom);
+  ipcMain.handle('rom:read-binary', (_event, id: string) => readRomBinary(id));
   ipcMain.handle('library:load', loadLibrary);
   ipcMain.handle('library:update-rom', (_event, id: string, updates: RomLibraryItemUpdate) => updateRom(id, updates));
   ipcMain.handle('library:remove-rom', (_event, id: string) => removeRom(id));
@@ -792,6 +851,14 @@ function sanitizeSettingsUpdate(updates: unknown): AppSettingsUpdate {
 
 function isRomPlatform(value: unknown): value is RomPlatform {
   return value === 'game-boy' || value === 'game-boy-color' || value === 'nintendo-ds' || value === 'unknown';
+}
+
+function isExecutableRomExtension(value: string): value is ExecutableRomExtension {
+  return value === '.gb' || value === '.gbc';
+}
+
+function executablePlatformFromExtension(extension: ExecutableRomExtension): SupportedExecutablePlatform {
+  return extension === '.gb' ? 'game-boy' : 'game-boy-color';
 }
 
 function isRomRegion(value: unknown): value is RomRegion {

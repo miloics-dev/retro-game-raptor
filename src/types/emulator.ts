@@ -1,6 +1,7 @@
 export type SupportedPlatform = 'game-boy' | 'game-boy-color' | 'nintendo-ds';
 export type RomPlatform = SupportedPlatform | 'unknown';
 export type RomExtension = '.gb' | '.gbc' | '.nds';
+export type ExecutableRomExtension = '.gb' | '.gbc';
 export type RomRegion = 'usa' | 'europe' | 'japan' | 'brazil' | 'unknown';
 export type RomOriginType = 'homebrew' | 'own-dump' | 'unknown';
 export type RomFileStatus = 'found' | 'missing';
@@ -12,6 +13,7 @@ export type DisplayScale = 'auto' | '1x' | '2x' | '3x' | '4x';
 export type DisplayAspectRatio = 'original' | 'stretch' | 'fit';
 export type DisplayFilter = 'pixel-perfect' | 'smooth';
 export type CoreLifecycleState = 'idle' | 'unavailable' | 'loading' | 'ready' | 'running' | 'paused' | 'stopped' | 'error';
+export type SupportedExecutablePlatform = 'game-boy' | 'game-boy-color';
 
 export interface RomFile {
   name: string;
@@ -81,6 +83,7 @@ export interface AppSettings {
   general: GeneralSettings;
   display: DisplaySettings;
   fullscreen: FullscreenState;
+  audio: AudioSettings;
   inputMapping: InputMapping;
 }
 
@@ -94,7 +97,7 @@ export interface LibraryStorageState {
 export interface EmulatorCoreStatus {
   loaded: boolean;
   phase: string;
-  emulation: 'not-implemented';
+  emulation: 'not-implemented' | 'experimental';
   message: string;
   coreLoadedLabel: string;
   plannedPlatforms: SupportedPlatform[];
@@ -157,6 +160,14 @@ export interface DisplaySettings {
   showInfoOverlay: boolean;
 }
 
+export interface AudioSettings {
+  enabled: boolean;
+  muted: boolean;
+  volume: number;
+  supported: boolean;
+  lastError?: string;
+}
+
 export interface FullscreenState {
   isFullscreen: boolean;
   preferredFullscreen: boolean;
@@ -164,18 +175,18 @@ export interface FullscreenState {
 }
 
 export interface CoreFeatureSupport {
-  romLoading: false;
-  execution: false;
-  audio: false;
-  saveRam: false;
-  saveStates: false;
-  gamepadInput: false;
+  romLoading: boolean;
+  execution: boolean;
+  audio: boolean;
+  saveRam: boolean;
+  saveStates: boolean;
+  gamepadInput: boolean;
 }
 
 export interface CoreLifecycle {
   loadCore: () => Promise<EmulatorCoreStatus>;
   unloadCore: () => Promise<EmulatorCoreStatus>;
-  loadRom: (rom: RomLibraryItem) => Promise<EmulatorCoreStatus>;
+  loadRom: (request: RomExecutionRequest) => Promise<CoreLoadResult>;
   start: () => Promise<EmulatorCoreStatus>;
   pause: () => Promise<EmulatorCoreStatus>;
   resume: () => Promise<EmulatorCoreStatus>;
@@ -193,6 +204,92 @@ export interface EmulatorCore {
   featureSupport: CoreFeatureSupport;
 }
 
+export interface EmulatorError {
+  code:
+    | 'CORE_UNAVAILABLE'
+    | 'CORE_INIT_FAILED'
+    | 'ROM_LOAD_FAILED'
+    | 'ROM_UNSUPPORTED'
+    | 'ROM_MISSING'
+    | 'PLAYBACK_FAILED'
+    | 'INPUT_FAILED'
+    | 'AUDIO_FAILED'
+    | 'SAVE_UNSUPPORTED';
+  message: string;
+  technicalMessage?: string;
+}
+
+export interface RomBinaryPayload {
+  id: string;
+  name: string;
+  path: string;
+  extension: ExecutableRomExtension;
+  platform: SupportedExecutablePlatform;
+  sizeMb: number;
+  byteLength: number;
+  bytes: number[];
+}
+
+export interface RomExecutionRequest {
+  rom: RomLibraryItem;
+  binary: RomBinaryPayload;
+  canvas: HTMLCanvasElement;
+  audio: AudioSettings;
+}
+
+export interface CoreLoadResult {
+  ok: boolean;
+  status: EmulatorCoreStatus;
+  runtime: EmulatorRuntimeState;
+}
+
+export interface EmulatorRuntimeState {
+  lifecycleState: CoreLifecycleState;
+  loaded: boolean;
+  isRunning: boolean;
+  isPaused: boolean;
+  currentRomId?: string;
+  currentRomTitle?: string;
+  currentPlatform?: SupportedExecutablePlatform;
+  fps?: number;
+  audio: AudioSettings;
+  message: string;
+  error?: EmulatorError;
+}
+
+export interface EmulatorAdapter {
+  id: string;
+  name: string;
+  supportedPlatforms: SupportedExecutablePlatform[];
+  initialize: (canvas: HTMLCanvasElement, audio: AudioSettings) => Promise<EmulatorRuntimeState>;
+  loadRom: (request: RomExecutionRequest) => Promise<EmulatorRuntimeState>;
+  play: () => Promise<EmulatorRuntimeState>;
+  pause: () => Promise<EmulatorRuntimeState>;
+  resume: () => Promise<EmulatorRuntimeState>;
+  reset: () => Promise<EmulatorRuntimeState>;
+  stop: () => Promise<EmulatorRuntimeState>;
+  sendInput: (input: InputState) => Promise<EmulatorRuntimeState>;
+  getRuntimeState: () => EmulatorRuntimeState;
+}
+
+export interface PlayerControlsState {
+  canLoad: boolean;
+  canPlay: boolean;
+  canPause: boolean;
+  canResume: boolean;
+  canReset: boolean;
+  canStop: boolean;
+  canUseAudio: boolean;
+}
+
+export interface SaveStateMetadata {
+  id: string;
+  romId: string;
+  label: string;
+  createdAt: string;
+  sizeKb?: number;
+}
+
 export interface PlayerScreenState {
   selectedRomId?: string;
   title?: string;
@@ -205,6 +302,7 @@ export interface AppSettingsUpdate {
   general?: Partial<GeneralSettings>;
   display?: Partial<DisplaySettings>;
   fullscreen?: Partial<FullscreenState>;
+  audio?: Partial<AudioSettings>;
   inputMapping?: InputMapping;
 }
 
@@ -247,7 +345,10 @@ export type AppErrorCode =
   | 'RELINK_ROM_FAILED'
   | 'LOAD_SETTINGS_FAILED'
   | 'SAVE_SETTINGS_FAILED'
-  | 'FULLSCREEN_FAILED';
+  | 'FULLSCREEN_FAILED'
+  | 'ROM_BINARY_READ_FAILED'
+  | 'ROM_EXECUTION_UNSUPPORTED'
+  | 'ROM_FILE_MISSING';
 
 export interface AppBridgeError {
   code: AppErrorCode;
@@ -270,4 +371,5 @@ export interface AppBridge {
   updateSettings: (updates: AppSettingsUpdate) => Promise<AppBridgeResult<AppSettings>>;
   resetInputMapping: () => Promise<AppBridgeResult<AppSettings>>;
   toggleFullscreen: () => Promise<AppBridgeResult<FullscreenResult>>;
+  readRomBinary: (id: string) => Promise<AppBridgeResult<RomBinaryPayload>>;
 }

@@ -3,7 +3,7 @@ interface HeaderProps {
   phaseLabel?: string;
 }
 
-export function Header({ itemCount, phaseLabel = 'Phase 3' }: HeaderProps) {
+export function Header({ itemCount, phaseLabel = 'Phase 4' }: HeaderProps) {
   return (
     <header className="top-bar">
       <div className="brand-mark" aria-hidden="true">

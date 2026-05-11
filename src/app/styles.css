@@ -325,6 +325,151 @@ button:disabled {
   color: var(--cyan);
 }
 
+.player-panel {
+  overflow: hidden;
+}
+
+.emulator-screen {
+  min-height: 380px;
+  padding: 24px;
+}
+
+.emulator-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(100%, 560px);
+  height: auto;
+  aspect-ratio: 10 / 9;
+  border: 1px solid rgba(0, 212, 255, 0.34);
+  border-radius: 8px;
+  background: #000;
+  box-shadow:
+    0 0 34px rgba(0, 212, 255, 0.14),
+    inset 0 0 0 1px rgba(242, 247, 250, 0.05);
+}
+
+.game-screen-pixel-perfect .emulator-canvas {
+  image-rendering: pixelated;
+}
+
+.game-screen-smooth .emulator-canvas {
+  image-rendering: auto;
+}
+
+.game-screen-1x .emulator-canvas {
+  width: 160px;
+}
+
+.game-screen-2x .emulator-canvas {
+  width: 320px;
+}
+
+.game-screen-3x .emulator-canvas {
+  width: min(100%, 480px);
+}
+
+.game-screen-4x .emulator-canvas,
+.game-screen-auto .emulator-canvas {
+  width: min(100%, 640px);
+}
+
+.game-screen-stretch .emulator-canvas {
+  width: 100%;
+  height: min(60vh, 460px);
+}
+
+.player-screen-message {
+  position: absolute;
+  inset: auto 24px 24px;
+  max-width: none;
+  padding: 14px 16px;
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(5, 7, 10, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.player-screen-message p {
+  font-size: 15px;
+}
+
+.player-meta {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 20px 16px;
+}
+
+.player-title {
+  margin: 0 0 4px;
+  color: var(--soft-white);
+  font-weight: 800;
+}
+
+.player-meta span,
+.player-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.player-message {
+  max-width: 360px;
+  text-align: right;
+}
+
+.player-status-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 20px 16px;
+}
+
+.player-status-bar span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--silver);
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(5, 7, 10, 0.42);
+}
+
+.player-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+  padding: 0 20px 20px;
+}
+
+.player-controls button:disabled {
+  cursor: not-allowed;
+}
+
+.player-audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--silver);
+  background: rgba(5, 7, 10, 0.46);
+}
+
+.player-audio-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--cyan);
+}
+
 .status-chip,
 .counter {
   display: inline-flex;
@@ -1050,12 +1195,21 @@ button:disabled {
   .details-cover,
   .settings-tabs,
   .mapping-row,
-  .screen-overlay {
+  .screen-overlay,
+  .player-status-bar {
     grid-template-columns: 1fr;
   }
 
   .cover-preview {
     width: 100%;
     height: auto;
+  }
+
+  .player-meta {
+    display: grid;
+  }
+
+  .player-message {
+    text-align: left;
   }
 }

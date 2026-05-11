@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CoreStatusPanel } from '../components/CoreStatusPanel';
 import { EmptyState } from '../components/EmptyState';
-import { GameScreenPlaceholder } from '../components/GameScreenPlaceholder';
+import { EmulatorPlayer } from '../components/EmulatorPlayer';
 import { Header } from '../components/Header';
 import { RomDetailsPanel } from '../components/RomDetailsPanel';
 import { RomFilters } from '../components/RomFilters';
@@ -30,6 +30,7 @@ import type {
   AppSettings,
   AppSettingsUpdate,
   GamepadConnectionState,
+  EmulatorCoreStatus,
   InputState,
   LibraryStorageState,
   RomFilterState,
@@ -72,7 +73,7 @@ export function App() {
   const [captureButton, setCaptureButton] = useState<VirtualButton | null>(null);
   const [mappingConflict, setMappingConflict] = useState<string | null>(null);
   const [gamepadState, setGamepadState] = useState<GamepadConnectionState>(readGamepadConnectionState);
-  const coreStatus = useMemo(() => getInitialCoreStatus(), []);
+  const [coreStatus, setCoreStatus] = useState<EmulatorCoreStatus>(() => getInitialCoreStatus());
 
   const selectedRom = useMemo(
     () => libraryState.items.find((item) => item.id === selectedId) ?? libraryState.items[0] ?? null,
@@ -156,15 +157,28 @@ export function App() {
         return;
       }
 
+      if (isEditableKeyTarget(event.target)) {
+        return;
+      }
+
       const button = resolveButtonFromKeyboardCode(appSettings.inputMapping, event.code);
       if (button) {
+        event.preventDefault();
+        if (event.repeat) {
+          return;
+        }
         setInputState((current) => pressVirtualButton(current, button, event.code));
       }
     }
 
     function handleKeyUp(event: KeyboardEvent): void {
+      if (isEditableKeyTarget(event.target)) {
+        return;
+      }
+
       const button = resolveButtonFromKeyboardCode(appSettings.inputMapping, event.code);
       if (button) {
+        event.preventDefault();
         setInputState((current) => releaseVirtualButton(current, button, event.code));
       }
     }
@@ -421,7 +435,7 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <Header itemCount={libraryState.items.length} phaseLabel="Phase 3" />
+      <Header itemCount={libraryState.items.length} phaseLabel="Phase 4" />
 
       <section className="hero-panel" aria-labelledby="app-title">
         <div className="hero-copy">
@@ -444,7 +458,16 @@ export function App() {
 
       <section className="workspace-grid" aria-label="Area principal do RetroGameRaptor">
         <div className="main-column">
-          <GameScreenPlaceholder selectedRom={selectedRom} inputMapping={appSettings.inputMapping} displaySettings={appSettings.display} />
+          <EmulatorPlayer
+            selectedRom={selectedRom}
+            inputState={inputState}
+            inputMapping={appSettings.inputMapping}
+            displaySettings={appSettings.display}
+            audioSettings={appSettings.audio}
+            onStatusChange={setCoreStatus}
+            onUpdateSettings={handleUpdateSettings}
+            onNotice={(message, tone) => setNotice({ message, tone })}
+          />
 
           <section className="panel library-panel" aria-labelledby="library-title">
             <div className="panel-heading library-heading">
@@ -502,4 +525,13 @@ export function App() {
       </section>
     </main>
   );
+}
+
+function isEditableKeyTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  const tagName = target.tagName.toLowerCase();
+  return tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target.isContentEditable;
 }

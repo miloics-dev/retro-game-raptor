@@ -1,10 +1,10 @@
 # RetroGameRaptor
 
-RetroGameRaptor e um aplicativo desktop local da BlackRaptor Studio para organizar ROMs legais, homebrew ou dumps proprios do usuario e preparar um laboratorio futuro de emulacao retro.
+RetroGameRaptor e um aplicativo desktop local da BlackRaptor Studio para organizar ROMs legais, homebrew ou dumps proprios do usuario e evoluir como laboratorio de emulacao retro.
 
 ## Status Do Projeto
 
-Fase atual: **Fase 3 - Input, Tela e Preparacao de Core**.
+Fase atual: **Fase 4 - Core experimental Game Boy/Game Boy Color**.
 
 O app continua rodando apenas em modo desenvolvimento local. Nao ha instalador, release final ou empacotamento distribuivel nesta fase.
 
@@ -18,7 +18,6 @@ O app continua rodando apenas em modo desenvolvimento local. Nao ha instalador, 
 - Suporte inicial para referencias locais `.gb`, `.gbc` e `.nds`.
 - Leitura apenas de metadados basicos.
 - Biblioteca persistida em JSON no `userData` local do Electron.
-- Placeholder visual para a tela futura do jogo.
 - Stubs modulares para evolucao futura.
 
 ## Funcionalidades Da Fase 2
@@ -36,19 +35,27 @@ O app continua rodando apenas em modo desenvolvimento local. Nao ha instalador, 
 
 - Area de configuracoes com secoes Geral, Controles, Tela, Dados locais e Sobre.
 - Persistencia local de configuracoes em `app-settings.json`.
-- Opcao para iniciar com a ultima ROM selecionada, sem emular.
-- Opcao para confirmar remocao da biblioteca.
-- Opcao para mostrar ou ocultar caminhos completos nos cards.
 - Mapeamento de teclado para botoes virtuais Game Boy/Game Boy Color.
-- Captura de nova tecla por botao e restauracao do mapeamento padrao.
-- Aviso visual quando uma tecla ja estava em uso.
+- Captura de nova tecla por botao, aviso de conflito e restauracao do mapeamento padrao.
 - `Input Monitor` com estado ao vivo de Up, Down, Left, Right, A, B, Start e Select.
 - Diagnostico basico da Gamepad API, sem mapeamento completo ainda.
 - Alternancia de tela cheia via F11 usando API segura Electron/preload.
 - Configuracoes de escala, aspect ratio, filtro visual e overlay informativo.
-- Placeholder de tela evoluido com ROM selecionada, plataforma, core ausente e botao de execucao indisponivel.
-- `coreManager` com stubs de ciclo de vida para futura integracao de core.
-- `inputManager` preparado para conectar input virtual a um core futuro.
+
+## Funcionalidades Da Fase 4
+
+- Dependencia `wasmboy` adicionada como primeiro core experimental GB/GBC.
+- Adapter isolado em `src/emulator/cores/wasmboy/wasmBoyAdapter.ts`.
+- `coreManager` atualizado para registrar e controlar o core experimental.
+- Player real para `.gb` e `.gbc` com canvas 160x144.
+- Controles `Carregar ROM selecionada`, `Play`, `Pause`, `Resume`, `Reset` e `Stop`.
+- Leitura segura de bytes da ROM pelo main process, usando ID da biblioteca.
+- Renderer continua sem acesso direto a `fs` ou Node.
+- `.nds` continua na biblioteca, mas e bloqueado para execucao com mensagem clara.
+- Input mapeado da Fase 3 conectado ao core GB/GBC.
+- Audio experimental com liga/desliga; refinamento de volume fica para fase futura.
+- Status do projeto/core mostra lifecycle do core e core carregado.
+- Save RAM/save state ficaram para a Fase 5.
 
 ## Como Rodar Em Desenvolvimento
 
@@ -83,27 +90,29 @@ Esta fase nao define script de build distribuivel, empacotamento, instalador ou 
 1. Rode o app em modo desenvolvimento.
 2. Clique em `Abrir ROM`.
 3. Escolha um arquivo local proprio nos formatos `.gb`, `.gbc` ou `.nds`.
-4. O app registra apenas metadados e uma referencia ao caminho local.
+4. O app registra metadados e uma referencia ao caminho local.
 5. Use busca, filtros, ordenacao e o painel de detalhes para organizar a biblioteca.
 
-O RetroGameRaptor nao copia ROMs para dentro do projeto e nao executa nenhum jogo nesta fase.
+O RetroGameRaptor nao copia ROMs para dentro do projeto.
 
-## Como Adicionar Capas Locais
+## Como Executar Uma ROM `.gb` Ou `.gbc`
 
-1. Selecione uma ROM da biblioteca.
-2. No painel `Detalhes da ROM`, clique em `Escolher capa local`.
-3. Escolha uma imagem local `.png`, `.jpg`, `.jpeg` ou `.webp`.
-4. A capa e copiada para a pasta local de dados do app em `appData`.
+1. Adicione uma ROM local propria `.gb` ou `.gbc` a biblioteca.
+2. Selecione a ROM na biblioteca.
+3. No player, clique em `Carregar ROM selecionada`.
+4. Clique em `Play`.
+5. Use `Pause`, `Resume`, `Reset` e `Stop` para controlar o core.
 
-Nenhuma capa e baixada da internet. Nao ha scraping, API externa ou busca online de metadados.
+Nintendo DS continua sem core nesta fase. Arquivos `.nds` podem ser organizados na biblioteca, mas nao executam.
 
-## Como Configurar Controles
+## Como Configurar E Testar Input
 
 1. Abra `Configuracoes`.
 2. Entre na aba `Controles`.
 3. Clique na tecla atual de um botao virtual.
 4. Pressione a nova tecla desejada.
 5. Use `Restaurar padrao` para voltar ao mapeamento inicial.
+6. Abra uma ROM `.gb` ou `.gbc` no player e use as teclas mapeadas.
 
 Mapeamento padrao:
 
@@ -116,28 +125,26 @@ Mapeamento padrao:
 - `Enter` -> Start
 - `ShiftRight` -> Select
 
-## Como Testar O Input Monitor
+O `Input Monitor` continua mostrando os botoes virtuais pressionados em tempo real.
 
-1. Abra a aba `Controles`.
-2. Pressione uma tecla mapeada.
-3. O botao virtual correspondente acende no `Input Monitor`.
-4. Solte a tecla para o estado voltar a ficar inativo.
+## Como Testar Audio
 
-Esse monitor e apenas diagnostico de input. Ele ainda nao envia comandos para um core real.
+1. Deixe `Audio` ligado no player ou em `Configuracoes` -> `Tela`.
+2. Carregue uma ROM `.gb` ou `.gbc`.
+3. Clique em `Play`, pois o contexto de audio precisa de uma acao do usuario.
 
-## Como Testar Fullscreen
+Se o ambiente Electron bloquear o contexto de audio, o player exibe erro sem travar a execucao. Controle de volume refinado fica para a Fase 5.
+
+## Save State
+
+Save RAM e save state nao foram implementados nesta fase. A prioridade da Fase 4 foi renderizar `.gb`/`.gbc`, conectar input e manter a arquitetura segura. Persistencia de saves fica para a Fase 5.
+
+## Fullscreen E Gamepad
 
 - Pressione `F11` para alternar entre janela normal e tela cheia.
-
-A acao passa pelo preload e pelo main process do Electron. Nao ha botao visivel de tela cheia na interface.
-
-## Como Testar Gamepad
-
-1. Conecte um controle reconhecido pelo sistema.
-2. Abra `Configuracoes` -> `Controles`.
-3. O painel `Gamepad API` mostra status conectado/desconectado, nome do controle e botoes pressionados.
-
-Essa base e diagnostica. O mapeamento completo de gamepad fica para fase futura.
+- A acao passa pelo preload e pelo main process do Electron.
+- O diagnostico basico da Gamepad API segue em `Configuracoes` -> `Controles`.
+- Gamepad ainda nao esta conectado ao core.
 
 ## Onde Os Dados Sao Salvos
 
@@ -152,14 +159,15 @@ O app tambem tenta migrar o arquivo legado `recent-rom-library.json` da Fase 1, 
 
 ## Limitacoes Atuais
 
-- Nenhuma emulacao real.
-- Nenhum core de emulacao carregado.
-- Nenhuma execucao de ROM.
-- Nenhuma CPU, PPU, APU, memoria, cartucho ou renderizacao real.
-- Nenhum audio, save RAM, save state ou input conectado a core.
-- Gamepad existe apenas como diagnostico basico.
+- Core GB/GBC e experimental e usa WasmBoy.
+- Compatibilidade pode variar por ROM.
+- Audio e experimental e pode depender do ambiente Electron.
+- Volume, Save RAM e save states ficam para a Fase 5.
+- Nintendo DS nao foi implementado.
+- Gamepad segue apenas como diagnostico, sem input conectado ao core.
 - Metadados sao manuais e locais.
 - Exportacao/importacao JSON organiza a biblioteca, mas nao cria pacote distribuivel.
+- O licenciamento do core deve ser revisado antes de qualquer distribuicao futura.
 
 ## Avisos
 
@@ -168,36 +176,37 @@ O app tambem tenta migrar o arquivo legado `recent-rom-library.json` da Fase 1, 
 - O projeto nao inclui firmware.
 - O projeto nao inclui dumps.
 - O projeto nao inclui links de download.
-- O projeto nao baixa metadados da internet.
-- A emulacao ainda nao foi implementada.
+- O projeto nao baixa jogos, capas, BIOS, firmware ou ROMs da internet.
+- Use apenas ROMs legais, homebrew ou dumps proprios.
 - Nao ha instalador nesta fase.
 - Nao ha `.exe`, `.msi`, `.dmg`, AppImage ou release final nesta fase.
 
 ## Proximas Fases Planejadas
 
-### Fase 4
-
-- Estudar integracao de primeiro core Game Boy/Game Boy Color.
-- Criar player real conectado a core.
-- Renderizar frames em canvas.
-- Enviar input para o core.
-- Preparar loop de execucao.
-
 ### Fase 5
 
 - Save RAM.
-- Save states.
-- Audio.
-- Pausa/resume reais.
-- Reset real.
+- Save states mais robustos.
+- Audio refinado.
+- Fullscreen refinado.
+- Overlay de desempenho.
+- FPS.
 - Filtros visuais.
-- Fullscreen mais refinado.
+- Melhor tratamento de erro.
+- Persistencia de preferencias do player.
 
 ### Fase 6
 
-- Nintendo DS experimental futuro.
-- Avaliacao de complexidade, BIOS/firmware e limitacoes tecnicas.
+- Melhorias no core GB/GBC.
+- Configuracoes avancadas.
+- Compatibilidade.
+- Testes com homebrews.
+- Preparar arquitetura para multiplos cores.
+
+### Fase Futura
+
+- Nintendo DS experimental apenas depois de GB/GBC estar estavel.
 
 ### Fase Final
 
-- Somente quando o app estiver estavel, preparar build final Electron/instalador.
+- Somente quando o app estiver maduro, preparar build final Electron/instalador.

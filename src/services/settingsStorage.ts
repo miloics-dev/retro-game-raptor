@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   AppSettingsUpdate,
+  AudioSettings,
   DisplayAspectRatio,
   DisplayFilter,
   DisplayScale,
@@ -67,7 +68,17 @@ export function createDefaultSettings(
       showInfoOverlay: true,
     },
     fullscreen: createDefaultFullscreenState(),
+    audio: createDefaultAudioSettings(),
     inputMapping: createDefaultInputMapping(),
+  };
+}
+
+export function createDefaultAudioSettings(): AudioSettings {
+  return {
+    enabled: true,
+    muted: false,
+    volume: 1,
+    supported: true,
   };
 }
 
@@ -89,6 +100,7 @@ export function migrateAppSettings(input: unknown, defaults: AppSettings): AppSe
     general: readGeneralSettings(candidateSettings.general),
     display: readDisplaySettings(candidateSettings.display),
     fullscreen: readFullscreenState(candidateSettings.fullscreen),
+    audio: readAudioSettings(candidateSettings.audio),
     inputMapping: readInputMapping(candidateSettings.inputMapping, defaults.inputMapping),
   });
 }
@@ -109,6 +121,10 @@ export function mergeAppSettings(current: AppSettings, updates: AppSettingsUpdat
     fullscreen: {
       ...current.fullscreen,
       ...readFullscreenState(updates.fullscreen),
+    },
+    audio: {
+      ...current.audio,
+      ...readAudioSettings(updates.audio),
     },
     inputMapping: updates.inputMapping ? readInputMapping(updates.inputMapping, current.inputMapping) : current.inputMapping,
   };
@@ -158,6 +174,22 @@ function readFullscreenState(value: unknown): Partial<FullscreenState> {
     isFullscreen: typeof value.isFullscreen === 'boolean' ? value.isFullscreen : undefined,
     preferredFullscreen: typeof value.preferredFullscreen === 'boolean' ? value.preferredFullscreen : undefined,
     lastChangedAt: typeof value.lastChangedAt === 'string' ? value.lastChangedAt : undefined,
+  };
+}
+
+function readAudioSettings(value: unknown): Partial<AudioSettings> {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  const volume = typeof value.volume === 'number' ? Math.min(1, Math.max(0, value.volume)) : undefined;
+
+  return {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : undefined,
+    muted: typeof value.muted === 'boolean' ? value.muted : undefined,
+    volume,
+    supported: typeof value.supported === 'boolean' ? value.supported : undefined,
+    lastError: typeof value.lastError === 'string' ? value.lastError : undefined,
   };
 }
 

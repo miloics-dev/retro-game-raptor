@@ -9,6 +9,7 @@ import type {
   LibraryImportResult,
   LibraryStorageState,
   OpenRomResult,
+  RomBinaryPayload,
   RomLibraryItemUpdate,
 } from '../src/types/emulator';
 
@@ -28,6 +29,7 @@ const bridge: AppBridge = {
     ipcRenderer.invoke('settings:update', updates) as Promise<AppBridgeResult<AppSettings>>,
   resetInputMapping: () => ipcRenderer.invoke('settings:reset-input') as Promise<AppBridgeResult<AppSettings>>,
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen') as Promise<AppBridgeResult<FullscreenResult>>,
+  readRomBinary: (id: string) => ipcRenderer.invoke('rom:read-binary', id) as Promise<AppBridgeResult<RomBinaryPayload>>,
 };
 
 contextBridge.exposeInMainWorld('retroGameRaptor', bridge);

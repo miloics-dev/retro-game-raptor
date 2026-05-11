@@ -1,13 +1,30 @@
+import { createWasmBoyAdapter } from './cores/wasmboy/wasmBoyAdapter';
 import type {
+  AudioSettings,
   CoreFeatureSupport,
-  CoreLifecycle,
   CoreLifecycleState,
+  CoreLoadResult,
+  EmulatorAdapter,
   EmulatorCore,
   EmulatorCoreStatus,
+  EmulatorRuntimeState,
   InputState,
-  RomLibraryItem,
+  RomExecutionRequest,
+  RomPlatform,
+  SupportedExecutablePlatform,
   SupportedPlatform,
 } from '../types/emulator';
+
+const phaseLabel = 'Fase 4 - Core experimental GB/GBC';
+
+const availableFeatureSupport: CoreFeatureSupport = {
+  romLoading: true,
+  execution: true,
+  audio: true,
+  saveRam: false,
+  saveStates: false,
+  gamepadInput: false,
+};
 
 const unavailableFeatureSupport: CoreFeatureSupport = {
   romLoading: false,
@@ -18,92 +35,130 @@ const unavailableFeatureSupport: CoreFeatureSupport = {
   gamepadInput: false,
 };
 
-export interface CoreLoadRequest {
-  platform: SupportedPlatform;
+const initialAudio: AudioSettings = {
+  enabled: true,
+  muted: false,
+  volume: 1,
+  supported: true,
+};
+
+export interface EmulatorCoreManager {
+  getStatus: () => EmulatorCoreStatus;
+  getRuntimeState: () => EmulatorRuntimeState;
+  hasCoreForPlatform: (platform: RomPlatform) => platform is SupportedExecutablePlatform;
+  loadRom: (request: RomExecutionRequest) => Promise<CoreLoadResult>;
+  play: () => Promise<EmulatorRuntimeState>;
+  pause: () => Promise<EmulatorRuntimeState>;
+  resume: () => Promise<EmulatorRuntimeState>;
+  reset: () => Promise<EmulatorRuntimeState>;
+  stop: () => Promise<EmulatorRuntimeState>;
+  sendInput: (input: InputState) => Promise<EmulatorRuntimeState>;
 }
 
-export function getInitialCoreStatus(lifecycleState: CoreLifecycleState = 'unavailable'): EmulatorCoreStatus {
+export function createEmulatorCoreManager(adapter: EmulatorAdapter = createWasmBoyAdapter()): EmulatorCoreManager {
+  const adapters = new Map<SupportedExecutablePlatform, EmulatorAdapter>();
+  for (const platform of adapter.supportedPlatforms) {
+    adapters.set(platform, adapter);
+  }
+
+  let currentAdapter: EmulatorAdapter | null = null;
+  let runtime = createRuntimeState('idle', 'Selecione uma ROM .gb ou .gbc e carregue no player.');
+
+  function setRuntime(nextRuntime: EmulatorRuntimeState): EmulatorRuntimeState {
+    runtime = nextRuntime;
+    return runtime;
+  }
+
+  function getAdapter(platform: RomPlatform): EmulatorAdapter | null {
+    return isExecutablePlatform(platform) ? adapters.get(platform) ?? null : null;
+  }
+
   return {
-    loaded: false,
-    phase: 'Fase 3 - Input, Tela e Preparacao de Core',
-    emulation: 'not-implemented',
-    message: 'Core ainda nao carregado. Emulacao real fica para fase futura.',
-    coreLoadedLabel: 'Nenhum',
-    plannedPlatforms: ['game-boy', 'game-boy-color', 'nintendo-ds'],
-    nextPhase: 'Integracao experimental de core Game Boy/Game Boy Color',
-    lifecycleState,
-    featureSupport: unavailableFeatureSupport,
+    getStatus: () => statusFromRuntime(runtime),
+    getRuntimeState: () => currentAdapter?.getRuntimeState() ?? runtime,
+    hasCoreForPlatform: isExecutablePlatform,
+    loadRom: async (request) => {
+      const nextAdapter = getAdapter(request.binary.platform);
+      if (!nextAdapter) {
+        const unavailable = createRuntimeState('unavailable', 'Plataforma sem core disponivel nesta fase.');
+        setRuntime(unavailable);
+        return {
+          ok: false,
+          status: statusFromRuntime(unavailable),
+          runtime: unavailable,
+        };
+      }
+
+      currentAdapter = nextAdapter;
+      setRuntime(createRuntimeState('loading', 'Carregando ROM no core experimental.'));
+      const loadedRuntime = await currentAdapter.loadRom(request);
+      setRuntime(loadedRuntime);
+      return {
+        ok: loadedRuntime.lifecycleState !== 'error',
+        status: statusFromRuntime(loadedRuntime),
+        runtime: loadedRuntime,
+      };
+    },
+    play: async () => setRuntime(currentAdapter ? await currentAdapter.play() : createRuntimeState('unavailable', 'Nenhum core carregado.')),
+    pause: async () => setRuntime(currentAdapter ? await currentAdapter.pause() : runtime),
+    resume: async () => setRuntime(currentAdapter ? await currentAdapter.resume() : runtime),
+    reset: async () => setRuntime(currentAdapter ? await currentAdapter.reset() : runtime),
+    stop: async () => setRuntime(currentAdapter ? await currentAdapter.stop() : runtime),
+    sendInput: async (input) => setRuntime(currentAdapter ? await currentAdapter.sendInput(input) : runtime),
   };
 }
 
-export function createUnavailableCore(platform: SupportedPlatform = 'game-boy'): EmulatorCore {
+export function getInitialCoreStatus(lifecycleState: CoreLifecycleState = 'idle'): EmulatorCoreStatus {
   return {
-    id: 'phase-3-unavailable-core',
-    name: 'Phase 3 unavailable core stub',
+    loaded: false,
+    phase: phaseLabel,
+    emulation: 'experimental',
+    message: 'WasmBoy disponivel para Game Boy/Game Boy Color. Nintendo DS segue sem core.',
+    coreLoadedLabel: 'Nenhum',
+    plannedPlatforms: ['game-boy', 'game-boy-color', 'nintendo-ds'],
+    nextPhase: 'Saves, audio refinado, overlay de desempenho e compatibilidade GB/GBC.',
+    lifecycleState,
+    featureSupport: availableFeatureSupport,
+  };
+}
+
+export function createUnavailableCore(platform: SupportedPlatform = 'nintendo-ds'): EmulatorCore {
+  return {
+    id: 'phase-4-unavailable-core',
+    name: 'Core indisponivel nesta fase',
     platform,
     lifecycleState: 'unavailable',
     featureSupport: unavailableFeatureSupport,
   };
 }
 
-export function createCoreLifecycleStub(): CoreLifecycle {
+export function statusFromRuntime(runtime: EmulatorRuntimeState): EmulatorCoreStatus {
+  const runningLabel = runtime.currentRomTitle ? `WasmBoy - ${runtime.currentRomTitle}` : 'WasmBoy experimental GB/GBC';
   return {
-    loadCore,
-    unloadCore,
-    loadRom,
-    start,
-    pause,
-    resume,
-    stop,
-    reset,
-    sendInput,
-    getStatus,
+    loaded: runtime.loaded,
+    phase: phaseLabel,
+    emulation: 'experimental',
+    message: runtime.message,
+    coreLoadedLabel: runtime.loaded ? runningLabel : 'Nenhum',
+    plannedPlatforms: ['game-boy', 'game-boy-color', 'nintendo-ds'],
+    nextPhase: 'Saves, audio refinado, overlay de desempenho e compatibilidade GB/GBC.',
+    activePlatform: runtime.currentPlatform,
+    lifecycleState: runtime.lifecycleState,
+    featureSupport: availableFeatureSupport,
   };
 }
 
-export async function loadCore(_request?: CoreLoadRequest): Promise<EmulatorCoreStatus> {
-  return getStubStatus('loading', 'loadCore() chamado, mas nenhum core de emulacao existe na Fase 3.');
-}
-
-export async function unloadCore(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('stopped', 'unloadCore() chamado. Nenhum core real estava carregado.');
-}
-
-export async function loadRom(_rom?: RomLibraryItem): Promise<EmulatorCoreStatus> {
-  return getStubStatus('unavailable', 'loadRom() e apenas um stub. A ROM nao foi carregada nem executada.');
-}
-
-export async function start(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('unavailable', 'start() indisponivel. Execucao de ROM fica para fase futura.');
-}
-
-export async function pause(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('paused', 'pause() e um stub sem core real.');
-}
-
-export async function resume(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('unavailable', 'resume() e um stub sem core real.');
-}
-
-export async function stop(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('stopped', 'stop() e um stub sem core real.');
-}
-
-export async function reset(): Promise<EmulatorCoreStatus> {
-  return getStubStatus('stopped', 'reset() e um stub sem CPU, PPU, APU ou memoria.');
-}
-
-export async function sendInput(_input: InputState): Promise<EmulatorCoreStatus> {
-  return getStubStatus('unavailable', 'sendInput() recebeu estado de input, mas ainda nao ha core conectado.');
-}
-
-export function getStatus(): EmulatorCoreStatus {
-  return getInitialCoreStatus();
-}
-
-function getStubStatus(lifecycleState: CoreLifecycleState, message: string): EmulatorCoreStatus {
+function createRuntimeState(lifecycleState: CoreLifecycleState, message: string): EmulatorRuntimeState {
   return {
-    ...getInitialCoreStatus(lifecycleState),
+    lifecycleState,
+    loaded: false,
+    isRunning: false,
+    isPaused: false,
+    audio: initialAudio,
     message,
   };
+}
+
+function isExecutablePlatform(platform: RomPlatform): platform is SupportedExecutablePlatform {
+  return platform === 'game-boy' || platform === 'game-boy-color';
 }

@@ -24,7 +24,7 @@ export function CoreStatusPanel({ status }: CoreStatusPanelProps) {
           </div>
           <div>
             <dt>Emulacao</dt>
-            <dd>Nao implementada</dd>
+            <dd>{status.emulation === 'experimental' ? 'Experimental GB/GBC' : 'Nao implementada'}</dd>
           </div>
           <div>
             <dt>Core carregado</dt>
@@ -33,6 +33,10 @@ export function CoreStatusPanel({ status }: CoreStatusPanelProps) {
           <div>
             <dt>Estado tecnico</dt>
             <dd>{status.lifecycleState}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{status.message}</dd>
           </div>
         </dl>
 

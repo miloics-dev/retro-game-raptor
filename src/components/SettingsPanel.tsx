@@ -112,7 +112,7 @@ export function SettingsPanel({
               />
               <span>Mostrar caminhos completos nos cards</span>
             </label>
-            <p className="settings-note inline-note">Essas opcoes controlam apenas organizacao local e estado visual. Nenhum jogo e executado nesta fase.</p>
+            <p className="settings-note inline-note">Essas opcoes controlam organizacao local e preferencias do player experimental.</p>
           </div>
         ) : null}
 
@@ -173,6 +173,14 @@ export function SettingsPanel({
               />
               <span>Mostrar overlay de informacoes</span>
             </label>
+            <label className="setting-toggle">
+              <input
+                type="checkbox"
+                checked={settings.audio.enabled && !settings.audio.muted}
+                onChange={(event) => updateSettings({ audio: { enabled: event.target.checked, muted: !event.target.checked } })}
+              />
+              <span>Audio experimental do core</span>
+            </label>
             <p className="settings-note inline-note">F11 alterna tela cheia pela bridge segura do Electron.</p>
           </div>
         ) : null}
@@ -214,19 +222,19 @@ export function SettingsPanel({
             <dl className="details-list settings-list">
               <div>
                 <dt>Status</dt>
-                <dd>Fase 3 - Configuracoes de input, tela e preparacao de core</dd>
+                <dd>Fase 4 - Core experimental Game Boy/Game Boy Color</dd>
               </div>
               <div>
                 <dt>Emulacao</dt>
-                <dd>Nao implementada</dd>
+                <dd>Experimental para .gb e .gbc</dd>
               </div>
               <div>
                 <dt>Core carregado</dt>
-                <dd>Nenhum</dd>
+                <dd>WasmBoy sob demanda</dd>
               </div>
               <div>
                 <dt>Proxima fase</dt>
-                <dd>Estudo e integracao do primeiro core Game Boy/Game Boy Color</dd>
+                <dd>Saves, audio refinado, overlay de desempenho e compatibilidade</dd>
               </div>
             </dl>
             <p className="settings-note">RetroGameRaptor permanece dev-only nesta fase, sem instalador, release ou conteudo protegido.</p>
