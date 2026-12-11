@@ -5,7 +5,7 @@ Este arquivo serve para continuar o desenvolvimento do RetroGameRaptor em outro 
 ## Pasta Do Projeto
 
 ```powershell
-cd "C:\Users\icaro\Desktop\BlackRaptor Studio\04_PROJETOS\03_GAMES\03_RetroGameRaptor"
+cd "01_BLACKRAPTOR_DIGITAL/04_PROJETOS/03_GAMES/03_RetroGameRaptor"
 ```
 
 ## Estado Atual
