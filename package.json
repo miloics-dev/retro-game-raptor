@@ -2,6 +2,7 @@
   "name": "retro-game-raptor",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "description": "RetroGameRaptor local desktop ROM organizer and future emulation sandbox.",
   "main": "./out/main/index.js",
   "scripts": {

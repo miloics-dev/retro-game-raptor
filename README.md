@@ -167,7 +167,7 @@ O app tambem tenta migrar o arquivo legado `recent-rom-library.json` da Fase 1, 
 - Gamepad segue apenas como diagnostico, sem input conectado ao core.
 - Metadados sao manuais e locais.
 - Exportacao/importacao JSON organiza a biblioteca, mas nao cria pacote distribuivel.
-- O licenciamento do core deve ser revisado antes de qualquer distribuicao futura.
+- O core WasmBoy e distribuido sob GPL-3.0-or-later; por isso o projeto adota a mesma licenca (ver Licenca).
 
 ## Avisos
 
@@ -210,3 +210,9 @@ O app tambem tenta migrar o arquivo legado `recent-rom-library.json` da Fase 1, 
 ### Fase Final
 
 - Somente quando o app estiver maduro, preparar build final Electron/instalador.
+
+## Licenca
+
+[GPL-3.0-or-later](LICENSE). Veja o arquivo `LICENSE` para o texto completo.
+
+Esta licenca foi escolhida porque o projeto usa o core [WasmBoy](https://github.com/torch2424/wasmboy), distribuido sob GPL-3.0-or-later. Como a GPL e copyleft, o RetroGameRaptor como um todo precisa ser distribuido sob a mesma licenca. O codigo-fonte completo deste projeto esta neste repositorio.
